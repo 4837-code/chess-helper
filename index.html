@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Chess Assistant 1500 (Dynamic ACC)</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1e1e2e; color: #cdd6f4; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        #board-container { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; }
+        #myBoard { width: 100% !important; max-width: 600px !important; aspect-ratio: 1 / 1; position: relative; margin-bottom: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; } 
+        #panel { width: 100%; max-width: 600px; background: #313244; padding: 25px; border-radius: 10px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); box-sizing: border-box; }
+        
+        h2 { margin-top: 0; color: #89b4fa; }
+        .status { font-weight: bold; color: #a6e3a1; }
+        .advice-box { background: #181825; padding: 15px; border-radius: 8px; font-size: 16px; line-height: 1.5; min-height: 100px; border-left: 4px solid #89b4fa; transition: 0.3s; }
+        
+        button { background: #89b4fa; color: #1e1e2e; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s; font-size: 16px; }
+        button:hover { background: #b4befe; }
+        
+        label { font-size: 14px; display: block; margin-bottom: 5px; font-weight: 600; }
+        select, input[type="range"], input[type="number"] { width: 100%; padding: 8px; border-radius: 5px; border: none; font-size: 14px; background: #45475a; color: #cdd6f4; }
+        input[type="number"]::placeholder { color: #9399b2; }
+        
+        .btn-row { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
+        .btn-row button { flex: 1; min-width: 120px; margin-top: 0; }
+        
+        #errorLog { color: #f38ba8; font-size: 12px; margin-top: 5px; word-wrap: break-word; }
+        .tip { font-size: 13px; color: #f9e2af; margin-top: 5px; text-align: center; width: 100%; background: rgba(249, 226, 175, 0.1); padding: 10px; border-radius: 5px; box-sizing: border-box;}
+        
+        .switch-container { background:#181825; padding:12px; border-radius:5px; border: 2px dashed #585b70; display: flex; align-items: center; justify-content: space-between; transition: 0.3s; }
+        .switch-container.active { border-color: #f38ba8; background: rgba(243, 139, 168, 0.1); }
+        .switch-container.active label { color: #f38ba8; font-weight: bold; }
+        .switch-container input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #f38ba8; }
+
+        /* 🔥 UI Accuracy Governor */
+        .acc-box { background:#181825; padding:15px; border-radius:5px; border: 2px solid #a6e3a1; display: flex; flex-direction: column; gap: 10px;}
+        .acc-box label { color: #a6e3a1; font-weight: bold; margin: 0; display: flex; justify-content: space-between; align-items: center;}
+        
+        .acc-stat-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-top: 5px;}
+        .acc-progress { width: 100%; height: 10px; background: #45475a; border-radius: 5px; overflow: hidden; margin-top: 5px; margin-bottom: 10px;}
+        .acc-bar { height: 100%; background: #a6e3a1; width: 100%; transition: width 0.3s, background 0.3s;}
+        
+        .roblox-est { font-size: 12px; color: #cba6f7; text-align: right; display: block; margin-top: 5px;}
+        
+        /* 🔥 Required Input Style */
+        #oppEloInput.required { border: 2px solid #f38ba8; background: rgba(243, 139, 168, 0.1); }
+        
+        #promotionModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; }
+        .promo-box { background: #313244; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #89b4fa; }
+        .promo-buttons { display: flex; gap: 15px; justify-content: center; }
+        .promo-btn { width: 80px; height: 80px; font-size: 50px; background: #45475a; color: #fff; border: 2px solid transparent; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
+        .promo-btn:hover { background: #89b4fa; color: #1e1e2e; transform: scale(1.1); border-color: #fff; }
+
+        .slider-group { background: #181825; padding: 10px; border-radius: 8px; border: 1px solid #585b70; }
+        .slider-group input[type="range"] { accent-color: #f9e2af; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="board-container">
+        <div id="myBoard"></div>
+        <div class="btn-row">
+            <button id="undoBtn" style="background: #f9e2af;">↩️ ย้อนกลับ</button>
+            <button id="resumeBtn" style="background: #a6e3a1; display: none;">▶️ เล่นต่อ</button>
+            <button id="syncBtn" style="background: #74c7ec;">🔄 คืนค่ากระดาน</button>
+            <button id="resetBtn" style="background: #f38ba8;">🔄 เริ่มเกมใหม่</button>
+        </div>
+        <div class="tip">💡 <b>เริ่มกลางเกม?</b> กดปุ่ม "จัดกระดานเอง" ที่แผงด้านล่างครับ</div>
+    </div>
+
+    <div id="panel">
+        <h2>♟️ Chess Coach AI (Governor)</h2>
+        
+        <div style="background:#45475a; padding:10px; border-radius:5px;">
+            <div>สถานะ Engine: <span id="engineStatus" class="status">กำลังโหลด...</span></div>
+            <div id="errorLog"></div>
+        </div>
+        
+        <div>
+            <label>🎨 สีที่คุณเล่น (AI จะเดินให้):</label>
+            <select id="colorSelect">
+                <option value="w">ขาว (White)</option>
+                <option value="b">ดำ (Black)</option>
+            </select>
+        </div>
+
+        <!-- 🔥 บังคับใส้ ELO คู่ต่อสู้ -->
+        <div style="background:#181825; padding:10px; border-radius:5px; border: 1px solid #585b70;">
+            <label style="color:#f38ba8;">🎯 ELO คู่ต่อสู้ (จำเป็นต้องใส่ *):</label>
+            <input type="number" id="oppEloInput" class="required" placeholder="ใส่ ELO คู่ต่อสู้เพื่อเริ่ม..." min="500" max="3000">
+            <small style="color:#f38ba8; font-size:11px;">*ถ้าไม่ใส่ บอทจะไม่ยอมเดินหมากให้</small>
+        </div>
+
+        <div>
+            <label>⚙️ ELO เริ่มต้น AI: <strong id="eloVal">1500</strong></label>
+            <input type="range" id="eloSlider" min="1000" max="2000" value="1500" step="50">
+        </div>
+
+        <!-- 🔥 โซนควบคุม Accuracy (Governor) -->
+        <div class="acc-box">
+            <label for="accCapToggle">
+                🎯 ล็อค Accuracy 68% - 82% (สุ่มตาม ELO)
+                <input type="checkbox" id="accCapToggle" checked style="width: 20px; height: 20px; accent-color: #a6e3a1;">
+            </label>
+            
+            <div style="background:#313244; padding:10px; border-radius:5px; text-align:center;">
+                <label style="color:#f9e2af; font-size:14px; margin:0;">🎯 เป้าหมาย ACC สุ่มได้: <strong id="targetAccVal" style="font-size:18px;">--%</strong></label>
+            </div>
+
+            <div class="acc-stat-row">
+                <span>Accuracy ปัจจุบัน:</span>
+                <span id="currentAccDisplay" style="color:#a6e3a1;">100.0%</span>
+            </div>
+            <div class="acc-progress">
+                <div class="acc-bar" id="accBar"></div>
+            </div>
+            
+            <span class="roblox-est" id="robloxEstDisplay">🎮 คาดว่าในเกมจะขึ้น: 100%</span>
+            <div class="acc-stat-row" style="font-size: 12px; color: #9399b2; font-weight: normal;">
+                <span>Average CPL:</span>
+                <span id="currentCplDisplay">0</span>
+            </div>
+        </div>
+        
+        <div class="switch-container" id="sandbagBox">
+            <label for="sandbagToggle">🎭 โหมดเล่นดีแต่แพ้ (เนียนๆ)</label>
+            <input type="checkbox" id="sandbagToggle">
+        </div>
+
+        <button id="toggleSetupBtn" style="background: #f9e2af; margin-top: 5px;">🛠️ จัดกระดานเอง (เริ่มกลางเกม)</button>
+
+        <div id="setupZone">
+            <h3>🛠️ โหมดจัดกระดาน</h3>
+            <p style="font-size: 12px; color: #cdd6f4; margin-top: 0;">ลากหมากบนกระดานให้เหมือนในเกมจริง (หรือกดล้างกระดาน)</p>
+            
+            <label>ตาของใครเป็นคนเดินต่อ?:</label>
+            <select id="setupTurnSelect">
+                <option value="w">ขาว (White)</option>
+                <option value="b">ดำ (Black)</option>
+            </select>
+            
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button id="clearBoardBtn" style="background: #f38ba8; font-size: 14px;">🗑️ ล้างกระดาน</button>
+                <button id="saveSetupBtn" style="background: #a6e3a1; font-size: 14px;">✅ ยืนยันตำแหน่ง</button>
+            </div>
+        </div>
+
+        <div class="advice-box" id="adviceText">
+            รอระบบเริ่มทำงาน...
+        </div>
+    </div>
+
+    <div id="promotionModal">
+        <div class="promo-box">
+            <h3>เลือกหมากโปรโมท</h3>
+            <div class="promo-buttons">
+                <button class="promo-btn" data-piece="q">♛</button>
+                <button class="promo-btn" data-piece="r">♜</button>
+                <button class="promo-btn" data-piece="b">♝</button>
+                <button class="promo-btn" data-piece="n">♞</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let game = new Chess();
+        let board = null;
+        let engine = null;
+        let engineReady = false;
+        let playerColor = 'w';
+        let currentCandidates = []; 
+        let isAiThinking = false;
+        let isPausedForUndo = false; 
+        let isSetupMode = false; 
+        let pendingPromotion = null; 
+
+        let totalCPL = 0;
+        let movesPlayed = 0;
+        let currentAccuracy = 100;
+        let gameTargetAcc = 75; // ค่าเริ่มต้น
+
+        function initEngine() {
+            // 🔥 เปลี่ยน URL มาดึงไฟล์จาก CDN แทนไฟล์ในเครื่อง
+            const workerUrl = 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js';
+            try { engine = new Worker(workerUrl); } 
+            catch (e) { document.getElementById('engineStatus').textContent = "❌ สร้าง Worker ไม่ได้"; return; }
+
+            engine.onmessage = (e) => {
+                const msg = e.data;
+                if (typeof msg !== 'string') return;
+
+                if (msg.includes('uciok')) {
+                    document.getElementById('engineStatus').textContent = "✅ พร้อมทำงาน";
+                    engineReady = true;
+                    updateEngineSettings();
+                    updateAdvice();
+                }
+                
+                if (msg.startsWith('info') && msg.includes('multipv')) {
+                    const parsed = parseInfoLine(msg);
+                    if (parsed) {
+                        if (parsed.multipv === 1) currentCandidates = [];
+                        currentCandidates.push(parsed);
+                    }
+                }
+
+                if (msg.startsWith('bestmove')) {
+                    isAiThinking = false;
+                    if (currentCandidates.length > 0) {
+                        const chosen = chooseMove(currentCandidates);
+                        showAdviceAndAutoPlay(chosen);
+                    }
+                }
+            };
+            engine.onerror = (err) => { document.getElementById('engineStatus').textContent = "❌ โหลด Engine ไม่สำเร็จ"; };
+            engine.postMessage('uci');
+            updateEngineSettings();
+            engine.postMessage('isready');
+        }
+
+        // 🔥 ฟังก์ชันอัปเดต Target ACC แบบสุ่มเมื่อมีการใส่ ELO
+        function generateTargetAcc() {
+            let oppElo = parseInt(document.getElementById('oppEloInput').value);
+            if (!isNaN(oppElo) && oppElo > 0) {
+                // สุ่มระหว่าง 68 ถึง 82
+                gameTargetAcc = Math.floor(Math.random() * (82 - 68 + 1)) + 68;
+                document.getElementById('targetAccVal').textContent = gameTargetAcc + '%';
+                document.getElementById('oppEloInput').classList.remove('required');
+                updateEngineSettings();
+                updateAdvice();
+            } else {
+                gameTargetAcc = null;
+                document.getElementById('targetAccVal').textContent = '--%';
+                document.getElementById('oppEloInput').classList.add('required');
+            }
+        }
+
+        function updateEngineSettings() {
+            if (!engineReady) return;
+            const isSandbagging = document.getElementById('sandbagToggle').checked;
+            const isAccCapped = document.getElementById('accCapToggle').checked;
+            
+            if (isSandbagging) {
+                document.getElementById('sandbagBox').classList.add('active');
+                engine.postMessage('setoption name UCI_LimitStrength value false');
+                engine.postMessage('setoption name MultiPV value 10');
+                document.getElementById('engineStatus').textContent = "🎭 โหมดเล่นดีแต่แพ้";
+            } else {
+                document.getElementById('sandbagBox').classList.remove('active');
+                let finalElo = parseInt(document.getElementById('eloSlider').value);
+                let oppElo = parseInt(document.getElementById('oppEloInput').value);
+                
+                if (!isNaN(oppElo) && oppElo > 0) {
+                    finalElo = Math.max(oppElo + 200, finalElo); 
+                }
+
+                engine.postMessage('setoption name UCI_LimitStrength value true');
+                engine.postMessage(`setoption name UCI_Elo value ${finalElo}`);
+                
+                if (isAccCapped) {
+                    engine.postMessage('setoption name MultiPV value 10');
+                    document.getElementById('engineStatus').textContent = `🎯 โหมดคุม Accuracy`;
+                } else {
+                    engine.postMessage('setoption name MultiPV value 3');
+                    document.getElementById('engineStatus').textContent = `✅ พร้อมทำงาน (ELO ${finalElo})`;
+                }
+            }
+        }
+
+        function parseInfoLine(line) {
+            const scoreM = line.match(/score cp (-?\d+)/);
+            const mateM = line.match(/score mate (-?\d+)/);
+            const pvM = line.match(/ pv (.+)/);
+            const multipvM = line.match(/multipv (\d+)/);
+            if (!pvM || !multipvM) return null;
+
+            const moves = pvM[1].trim().split(' ');
+            let score = scoreM ? parseInt(scoreM[1], 10) : 0;
+            if (mateM) score = parseInt(mateM[1], 10) > 0 ? 10000 : -10000;
+
+            return {
+                multipv: parseInt(multipvM[1], 10),
+                score: score,
+                from: moves[0]?.slice(0, 2),
+                to: moves[0]?.slice(2, 4),
+                promotion: moves[0]?.length > 4 ? moves[0][4] : 'q'
+            };
+        }
+
+        // --------------------------------------------------------
+        // 🔥 สมองของ AI: ล็อค ACC 68-82% ตาม ELO คู่ต่อสู้
+        // --------------------------------------------------------
+        function chooseMove(candidates) {
+            const isSandbagging = document.getElementById('sandbagToggle').checked;
+            const isAccCapped = document.getElementById('accCapToggle').checked;
+            const sorted = [...candidates].sort((a, b) => b.score - a.score);
+            const bestMove = sorted[0];
+            const bestScore = bestMove.score;
+
+            if (isSandbagging) {
+                if (bestScore > 200) {
+                    const equalizingMoves = sorted.filter(m => m.score > -50 && m.score < 100);
+                    if (equalizingMoves.length > 0) return equalizingMoves[Math.floor(Math.random() * equalizingMoves.length)];
+                    return sorted[Math.floor(sorted.length / 2)]; 
+                } else if (bestScore > -50) {
+                    if (sorted.length >= 3) return sorted[2];
+                    return sorted.length >= 2 ? sorted[1] : sorted[0];
+                } else {
+                    if (Math.random() < 0.1 && sorted.length > 1) return sorted[1]; 
+                    return sorted[0];
+                }
+            }
+
+            if (isAccCapped && gameTargetAcc !== null) {
+                let targetACPL = Math.log(103.1668 / (gameTargetAcc - 2.0)) / -0.04354;
+                
+                let currentACPL = movesPlayed > 0 ? (totalCPL / movesPlayed) : 0;
+                let cplDeficit = targetACPL - currentACPL;
+
+                // คำนวณ Safety Margin ตาม ELO คู่ต่อสู้
+                let oppElo = parseInt(document.getElementById('oppEloInput').value);
+                let safetyMargin = 200; // ปกติต้องชนะ +2.0
+                if (!isNaN(oppElo) && oppElo > 0) {
+                    if (oppElo < 1000) safetyMargin = 50;  
+                    else if (oppElo < 1500) safetyMargin = 100;
+                    else if (oppElo > 2000) safetyMargin = 250; 
+                }
+
+                // ถ้า Accuracy ยังสูงเกินไป (CPL ยังขาด) และเราชนะอยู่
+                if (cplDeficit > 0 && bestScore > safetyMargin && sorted.length > 1) {
+                    
+                    // หาท่าเดินที่แย่ลงตามจำนวน CPL ที่ขาด
+                    let requiredDrop = Math.min(cplDeficit * movesPlayed + targetACPL, 300); 
+
+                    const inaccuracies = sorted.filter(m => {
+                        const cplDrop = bestScore - m.score;
+                        return cplDrop >= 50 && cplDrop <= requiredDrop && m.score > safetyMargin; 
+                    });
+
+                    if (inaccuracies.length > 0) {
+                        const chosen = inaccuracies[Math.floor(Math.random() * inaccuracies.length)];
+                        totalCPL += (bestScore - chosen.score);
+                        movesPlayed++;
+                        updateAccuracyDisplay();
+                        return chosen;
+                    }
+                }
+
+                // ถ้า ACC ต่ำกว่าเป้าแล้ว หรือเกมไม่ปลอดภัย ให้เล่นโหด
+                totalCPL += 0;
+                movesPlayed++;
+                updateAccuracyDisplay();
+                return bestMove;
+            }
+
+            if (sorted.length === 1) return sorted[0];
+            const evalPawns = bestScore / 100; 
+            let baseBlunder = (evalPawns > 2.0) ? 0.30 : (evalPawns > 0.5) ? 0.15 : (evalPawns > -1.0) ? 0.08 : 0;
+            let blunderChance = baseBlunder * ((parseInt(document.getElementById('blunderSlider').value) / 100) / 0.25);
+
+            if (Math.random() < blunderChance && sorted.length >= 2) {
+                const pool = sorted.slice(1, Math.min(3, sorted.length));
+                return pool[Math.floor(Math.random() * pool.length)];
+            }
+            return sorted[0];
+        }
+
+        // 🔥 คำนวณและแสดงผล Accuracy
+        function updateAccuracyDisplay() {
+            if (movesPlayed === 0) return;
+            let acpl = totalCPL / movesPlayed;
+            
+            let acc = 103.1668 * Math.exp(-0.04354 * acpl) + 2.0;
+            acc = Math.max(0, Math.min(100, acc));
+            currentAccuracy = acc;
+
+            let robloxAcc = acc + (100 - acc) * 0.4; 
+            robloxAcc = Math.min(100, robloxAcc);
+
+            document.getElementById('currentAccDisplay').textContent = acc.toFixed(1) + '%';
+            document.getElementById('currentCplDisplay').textContent = acpl.toFixed(1);
+            document.getElementById('robloxEstDisplay').textContent = `🎮 คาดว่าในเกมจะขึ้น: ${robloxAcc.toFixed(1)}%`;
+
+            let barEl = document.getElementById('accBar');
+            barEl.style.width = acc + '%';
+            
+            if (gameTargetAcc) {
+                if (acc > gameTargetAcc + 2) {
+                    barEl.style.background = '#f38ba8'; // สีแดง (ต้องทำพลาดเพิ่ม)
+                } else if (acc < gameTargetAcc - 2) {
+                    barEl.style.background = '#f9e2af'; // สีเหลือง (เริ่มแย่เกินไป)
+                } else {
+                    barEl.style.background = '#a6e3a1'; // สีเขียว (อยู่ในเป้า)
+                }
+            }
+        }
+
+        function updateAdvice() {
+            if (!engineReady || isSetupMode) return;
+            removeArrows(); 
+            
+            if (game.game_over()) { document.getElementById('adviceText').textContent = "🏁 เกมจบแล้ว"; return; }
+            if (isPausedForUndo) { document.getElementById('adviceText').innerHTML = "⏸️ <b>หยุดชั่วคราว</b><br><small>ลากหมากจัดกระดาน แล้วกด 'เล่นต่อ'</small>"; return; }
+            if (game.turn() !== playerColor) { document.getElementById('adviceText').innerHTML = "⏳ <b>ตาคู่ต่อสู้...</b><br><small>ลากหมากคู่ต่อสู้เพื่อตอบโต้</small>"; return; }
+
+            // 🔥 บังคับให้ใส่ ELO ก่อนเริ่ม
+            if (gameTargetAcc === null) {
+                document.getElementById('adviceText').innerHTML = "⚠️ <b style='color:#f38ba8;'>กรุณากรอก ELO คู่ต่อสู้ก่อนครับ</b><br><small>เพื่อให้ระบบคำนวณ ACC ได้อย่างแม่นยำ</small>";
+                return;
+            }
+
+            if (!isAiThinking) {
+                isAiThinking = true;
+                document.getElementById('adviceText').textContent = "🤔 AI กำลังคำนวณ...";
+                engine.postMessage(`position fen ${game.fen()}`);
+                engine.postMessage(`go movetime ${game.history().length < 10 ? 1000 : 600}`); 
+            }
+        }
+
+        function showAdviceAndAutoPlay(move) {
+            const adviceBox = document.getElementById('adviceText');
+            const evalPawns = currentCandidates[0].score / 100;
+            
+            let evalText = (evalPawns > 1.0) ? "🟢 ได้เปรียบชัดเจน" : (evalPawns > 0.2) ? "🟡 ได้เปรียบเล็กน้อย" : (evalPawns > -0.2) ? "⚪ ตำแหน่งสมดุล" : (evalPawns > -1.0) ? "🟠 เสียเปรียบเล็กน้อย" : "🔴 ต้องระวัง";
+            
+            let isIntentionalBlunder = false;
+            if (document.getElementById('accCapToggle').checked && currentCandidates.length > 1) {
+                const chosenMove = currentCandidates.find(m => m.from === move.from && m.to === move.to);
+                if (chosenMove && chosenMove.score < currentCandidates[0].score) {
+                    isIntentionalBlunder = true;
+                }
+            }
+
+            let statusText = isIntentionalBlunder 
+                ? `<small style="color:#f38ba8; font-weight:bold;">🎯 Accuracy Control: จงใจเดินพลาดเพื่อลด ACC</small>` 
+                : `<small style="color:#f9e2af;">🤖 กำลังเดินให้...</small>`;
+
+            adviceBox.innerHTML = `
+                <strong>AI เดิน:</strong> <span style="color:#a6e3a1; font-size:24px;">${move.from} ➔ ${move.to}</span><br><br>
+                <strong>สถานะ:</strong> ${evalText} (${evalPawns > 0 ? '+' : ''}${evalPawns.toFixed(2)})<br>
+                ${statusText}
+            `;
+            
+            drawArrow(move.from, move.to);
+            let delay = 300 + Math.random() * 600;
+
+            setTimeout(() => {
+                if (isPausedForUndo || isSetupMode) return; 
+                game.move({ from: move.from, to: move.to, promotion: move.promotion });
+                board.position(game.fen());
+                removeArrows();
+                updateAdvice();
+            }, delay);
+        }
+
+        function drawArrow(from, to) {
+            removeArrows();
+            const boardEl = document.getElementById('myBoard');
+            const fromEl = boardEl.querySelector('.square-' + from);
+            const toEl = boardEl.querySelector('.square-' + to);
+            if (!fromEl || !toEl) return;
+
+            const boardRect = boardEl.getBoundingClientRect();
+            const fromRect = fromEl.getBoundingClientRect();
+            const toRect = toEl.getBoundingClientRect();
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'arrow-overlay');
+            svg.style.position = 'absolute'; svg.style.top = '0'; svg.style.left = '0';
+            svg.style.width = '100%'; svg.style.height = '100%';
+            svg.style.pointerEvents = 'none'; svg.style.zIndex = '100';
+            
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            defs.innerHTML = `<marker id="arrowhead" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#22c55e"/></marker>`;
+            svg.appendChild(defs);
+
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', fromRect.left + fromRect.width / 2 - boardRect.left);
+            line.setAttribute('y1', fromRect.top + fromRect.height / 2 - boardRect.top);
+            line.setAttribute('x2', toRect.left + toRect.width / 2 - boardRect.left);
+            line.setAttribute('y2', toRect.top + toRect.height / 2 - boardRect.top);
+            line.setAttribute('stroke', '#22c55e'); line.setAttribute('stroke-width', '6'); 
+            line.setAttribute('marker-end', 'url(#arrowhead)');
+            
+            svg.appendChild(line);
+            boardEl.appendChild(svg);
+        }
+
+        function removeArrows() { $('.arrow-overlay').remove(); }
+
+        function getFenFromBoard() {
+            const pos = board.position();
+            let fen = '';
+            const files = ['a','b','c','d','e','f','g','h'];
+            for (let r = 8; r >= 1; r--) {
+                let empty = 0;
+                for (let f = 0; f < 8; f++) {
+                    const sq = files[f] + r;
+                    const piece = pos[sq];
+                    if (!piece) { empty++; } else {
+                        if (empty > 0) { fen += empty; empty = 0; }
+                        const type = piece[1].toLowerCase();
+                        fen += piece[0] === 'w' ? type.toUpperCase() : type;
+                    }
+                }
+                if (empty > 0) fen += empty;
+                if (r > 1) fen += '/';
+            }
+            return `${fen} ${document.getElementById('setupTurnSelect').value} - - 0 1`;
+        }
+
+        function executeMove(source, target, pieceColor, promotionPiece = 'q') {
+            let oldTurn = game.turn();
+            if (pieceColor !== oldTurn) game._turn = pieceColor; 
+            let move = game.move({ from: source, to: target, promotion: promotionPiece });
+            if (move === null) { game._turn = oldTurn; return false; }
+            
+            board.position(game.fen());
+            if (isPausedForUndo) {
+                document.getElementById('adviceText').innerHTML = "⏸️ <b>หยุดชั่วคราว</b><br><small>ลากหมากจัดกระดาน แล้วกด 'เล่นต่อ'</small>";
+            } else { updateAdvice(); }
+            return true;
+        }
+
+        function onDrop(source, target) {
+            if (isSetupMode) return; 
+            const piece = game.get(source);
+            if (!piece) return 'snapback';
+            if (!isPausedForUndo && piece.color === playerColor) return 'snapback';
+
+            const isPromotion = piece.type === 'p' && (target[1] === '8' || target[1] === '1');
+            if (isPromotion && piece.color !== playerColor) {
+                pendingPromotion = { source, target, color: piece.color };
+                $('#promotionModal').css('display', 'flex');
+                return 'snapback'; 
+            }
+            let success = executeMove(source, target, piece.color, 'q');
+            if (!success) return 'snapback';
+        }
+
+        $('.promo-btn').on('click', function() {
+            if (!pendingPromotion) return;
+            const choice = $(this).data('piece');
+            $('#promotionModal').hide();
+            executeMove(pendingPromotion.source, pendingPromotion.target, pendingPromotion.color, choice);
+            pendingPromotion = null;
+        });
+
+        $(document).ready(() => {
+            board = Chessboard('myBoard', {
+                draggable: true, position: 'start', onDrop: onDrop,
+                pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            });
+
+            // 🔥 เมื่อเปลี่ยน ELO คู่ต่อสู้ ให้สุ่ม Target ACC ใหม่
+            $('#oppEloInput').on('input', function() {
+                generateTargetAcc();
+            });
+
+            $('#accCapToggle').on('change', function() {
+                updateEngineSettings();
+                if (!this.checked) {
+                    totalCPL = 0; movesPlayed = 0; currentAccuracy = 100;
+                    $('#currentAccDisplay').text('100.0%');
+                    $('#currentCplDisplay').text('0');
+                    $('#accBar').css({width: '100%', background: '#a6e3a1'});
+                } else { updateAccuracyDisplay(); }
+            });
+
+            $('#toggleSetupBtn').on('click', function() {
+                isSetupMode = !isSetupMode;
+                if (isSetupMode) {
+                    $(this).text('❌ ยกเลิกจัดกระดาน').css('background', '#f38ba8');
+                    $('#setupZone').slideDown();
+                    $('#adviceText').innerHTML = "🛠️ <b>โหมดจัดกระดาน</b><br><small>ลากหมากบนกระดานให้ตรงกับเกมจริง แล้วกด 'ยืนยันตำแหน่ง'</small>";
+                    removeArrows();
+                } else {
+                    $(this).text('🛠️ จัดกระดานเอง (เริ่มกลางเกม)').css('background', '#f9e2af');
+                    $('#setupZone').slideUp();
+                    board.position(game.fen());
+                    updateAdvice();
+                }
+            });
+
+            $('#clearBoardBtn').on('click', () => board.clear());
+
+            $('#saveSetupBtn').on('click', () => {
+                const newFen = getFenFromBoard();
+                if (game.load(newFen)) {
+                    isSetupMode = false; isPausedForUndo = false; 
+                    $('#
