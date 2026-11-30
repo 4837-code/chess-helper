@@ -2,61 +2,55 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>Chess Assistant 1500 (Dynamic ACC)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chess Assistant 1500 (iOS Optimized)</title>
     <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
     <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
     <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
     
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1e1e2e; color: #cdd6f4; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-        #board-container { width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; }
-        #myBoard { width: 100% !important; max-width: 600px !important; aspect-ratio: 1 / 1; position: relative; margin-bottom: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; } 
-        #panel { width: 100%; max-width: 600px; background: #313244; padding: 25px; border-radius: 10px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1e1e2e; color: #cdd6f4; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        #board-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; align-items: center; }
+        #myBoard { width: 100% !important; max-width: 500px !important; aspect-ratio: 1 / 1; position: relative; margin-bottom: 5px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; } 
+        #panel { width: 100%; max-width: 500px; background: #313244; padding: 15px; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
         
-        h2 { margin-top: 0; color: #89b4fa; }
+        h2 { margin-top: 0; color: #89b4fa; font-size: 18px; }
         .status { font-weight: bold; color: #a6e3a1; }
-        .advice-box { background: #181825; padding: 15px; border-radius: 8px; font-size: 16px; line-height: 1.5; min-height: 100px; border-left: 4px solid #89b4fa; transition: 0.3s; }
+        .advice-box { background: #181825; padding: 10px; border-radius: 8px; font-size: 14px; line-height: 1.5; min-height: 80px; border-left: 4px solid #89b4fa; transition: 0.3s; }
         
-        button { background: #89b4fa; color: #1e1e2e; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s; font-size: 16px; }
+        button { background: #89b4fa; color: #1e1e2e; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 5px; transition: 0.2s; font-size: 14px; }
         button:hover { background: #b4befe; }
         
-        label { font-size: 14px; display: block; margin-bottom: 5px; font-weight: 600; }
+        label { font-size: 13px; display: block; margin-bottom: 5px; font-weight: 600; }
         select, input[type="range"], input[type="number"] { width: 100%; padding: 8px; border-radius: 5px; border: none; font-size: 14px; background: #45475a; color: #cdd6f4; }
-        input[type="number"]::placeholder { color: #9399b2; }
         
-        .btn-row { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
-        .btn-row button { flex: 1; min-width: 120px; margin-top: 0; }
+        .btn-row { display: flex; gap: 5px; width: 100%; flex-wrap: wrap; }
+        .btn-row button { flex: 1; min-width: 80px; margin-top: 0; font-size: 12px;}
         
         #errorLog { color: #f38ba8; font-size: 12px; margin-top: 5px; word-wrap: break-word; }
-        .tip { font-size: 13px; color: #f9e2af; margin-top: 5px; text-align: center; width: 100%; background: rgba(249, 226, 175, 0.1); padding: 10px; border-radius: 5px; box-sizing: border-box;}
+        .tip { font-size: 12px; color: #f9e2af; margin-top: 5px; text-align: center; width: 100%; background: rgba(249, 226, 175, 0.1); padding: 10px; border-radius: 5px; box-sizing: border-box;}
         
-        .switch-container { background:#181825; padding:12px; border-radius:5px; border: 2px dashed #585b70; display: flex; align-items: center; justify-content: space-between; transition: 0.3s; }
+        .switch-container { background:#181825; padding:10px; border-radius:5px; border: 2px dashed #585b70; display: flex; align-items: center; justify-content: space-between; }
         .switch-container.active { border-color: #f38ba8; background: rgba(243, 139, 168, 0.1); }
         .switch-container.active label { color: #f38ba8; font-weight: bold; }
-        .switch-container input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #f38ba8; }
+        .switch-container input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; accent-color: #f38ba8; }
 
-        /* 🔥 UI Accuracy Governor */
-        .acc-box { background:#181825; padding:15px; border-radius:5px; border: 2px solid #a6e3a1; display: flex; flex-direction: column; gap: 10px;}
+        .acc-box { background:#181825; padding:10px; border-radius:5px; border: 2px solid #a6e3a1; display: flex; flex-direction: column; gap: 5px;}
         .acc-box label { color: #a6e3a1; font-weight: bold; margin: 0; display: flex; justify-content: space-between; align-items: center;}
         
-        .acc-stat-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-top: 5px;}
-        .acc-progress { width: 100%; height: 10px; background: #45475a; border-radius: 5px; overflow: hidden; margin-top: 5px; margin-bottom: 10px;}
+        .acc-stat-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; margin-top: 5px;}
+        .acc-progress { width: 100%; height: 8px; background: #45475a; border-radius: 5px; overflow: hidden; margin-top: 5px; margin-bottom: 5px;}
         .acc-bar { height: 100%; background: #a6e3a1; width: 100%; transition: width 0.3s, background 0.3s;}
         
-        .roblox-est { font-size: 12px; color: #cba6f7; text-align: right; display: block; margin-top: 5px;}
+        .roblox-est { font-size: 11px; color: #cba6f7; text-align: right; display: block; margin-top: 5px;}
         
-        /* 🔥 Required Input Style */
         #oppEloInput.required { border: 2px solid #f38ba8; background: rgba(243, 139, 168, 0.1); }
         
         #promotionModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; }
-        .promo-box { background: #313244; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #89b4fa; }
-        .promo-buttons { display: flex; gap: 15px; justify-content: center; }
-        .promo-btn { width: 80px; height: 80px; font-size: 50px; background: #45475a; color: #fff; border: 2px solid transparent; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
-        .promo-btn:hover { background: #89b4fa; color: #1e1e2e; transform: scale(1.1); border-color: #fff; }
-
-        .slider-group { background: #181825; padding: 10px; border-radius: 8px; border: 1px solid #585b70; }
-        .slider-group input[type="range"] { accent-color: #f9e2af; margin-top: 5px; }
+        .promo-box { background: #313244; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #89b4fa; }
+        .promo-buttons { display: flex; gap: 10px; justify-content: center; }
+        .promo-btn { width: 60px; height: 60px; font-size: 40px; background: #45475a; color: #fff; border: 2px solid transparent; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
     </style>
 </head>
 <body>
@@ -66,14 +60,14 @@
         <div class="btn-row">
             <button id="undoBtn" style="background: #f9e2af;">↩️ ย้อนกลับ</button>
             <button id="resumeBtn" style="background: #a6e3a1; display: none;">▶️ เล่นต่อ</button>
-            <button id="syncBtn" style="background: #74c7ec;">🔄 คืนค่ากระดาน</button>
-            <button id="resetBtn" style="background: #f38ba8;">🔄 เริ่มเกมใหม่</button>
+            <button id="syncBtn" style="background: #74c7ec;">🔄 คืนค่า</button>
+            <button id="resetBtn" style="background: #f38ba8;">🔄 เริ่มใหม่</button>
         </div>
-        <div class="tip">💡 <b>เริ่มกลางเกม?</b> กดปุ่ม "จัดกระดานเอง" ที่แผงด้านล่างครับ</div>
+        <div class="tip">💡 <b>เริ่มกลางเกม?</b> กดปุ่ม "จัดกระดานเอง" ด้านล่าง</div>
     </div>
 
     <div id="panel">
-        <h2>♟️ Chess Coach AI (Governor)</h2>
+        <h2>♟️ Chess Coach AI (iOS)</h2>
         
         <div style="background:#45475a; padding:10px; border-radius:5px;">
             <div>สถานะ Engine: <span id="engineStatus" class="status">กำลังโหลด...</span></div>
@@ -88,11 +82,9 @@
             </select>
         </div>
 
-        <!-- 🔥 บังคับใส้ ELO คู่ต่อสู้ -->
         <div style="background:#181825; padding:10px; border-radius:5px; border: 1px solid #585b70;">
             <label style="color:#f38ba8;">🎯 ELO คู่ต่อสู้ (จำเป็นต้องใส่ *):</label>
-            <input type="number" id="oppEloInput" class="required" placeholder="ใส่ ELO คู่ต่อสู้เพื่อเริ่ม..." min="500" max="3000">
-            <small style="color:#f38ba8; font-size:11px;">*ถ้าไม่ใส่ บอทจะไม่ยอมเดินหมากให้</small>
+            <input type="number" id="oppEloInput" class="required" placeholder="ใส่ ELO คู่ต่อสู้..." min="500" max="3000">
         </div>
 
         <div>
@@ -100,17 +92,14 @@
             <input type="range" id="eloSlider" min="1000" max="2000" value="1500" step="50">
         </div>
 
-        <!-- 🔥 โซนควบคุม Accuracy (Governor) -->
         <div class="acc-box">
             <label for="accCapToggle">
-                🎯 ล็อค Accuracy 68% - 82% (สุ่มตาม ELO)
-                <input type="checkbox" id="accCapToggle" checked style="width: 20px; height: 20px; accent-color: #a6e3a1;">
+                🎯 ล็อค Accuracy 68% - 82%
+                <input type="checkbox" id="accCapToggle" checked style="width: 18px; height: 18px; accent-color: #a6e3a1;">
             </label>
-            
-            <div style="background:#313244; padding:10px; border-radius:5px; text-align:center;">
-                <label style="color:#f9e2af; font-size:14px; margin:0;">🎯 เป้าหมาย ACC สุ่มได้: <strong id="targetAccVal" style="font-size:18px;">--%</strong></label>
+            <div style="background:#313244; padding:8px; border-radius:5px; text-align:center;">
+                <label style="color:#f9e2af; font-size:13px; margin:0;">🎯 เป้าหมาย ACC: <strong id="targetAccVal" style="font-size:16px;">--%</strong></label>
             </div>
-
             <div class="acc-stat-row">
                 <span>Accuracy ปัจจุบัน:</span>
                 <span id="currentAccDisplay" style="color:#a6e3a1;">100.0%</span>
@@ -118,34 +107,29 @@
             <div class="acc-progress">
                 <div class="acc-bar" id="accBar"></div>
             </div>
-            
             <span class="roblox-est" id="robloxEstDisplay">🎮 คาดว่าในเกมจะขึ้น: 100%</span>
-            <div class="acc-stat-row" style="font-size: 12px; color: #9399b2; font-weight: normal;">
+            <div class="acc-stat-row" style="font-size: 11px; color: #9399b2; font-weight: normal;">
                 <span>Average CPL:</span>
                 <span id="currentCplDisplay">0</span>
             </div>
         </div>
         
         <div class="switch-container" id="sandbagBox">
-            <label for="sandbagToggle">🎭 โหมดเล่นดีแต่แพ้ (เนียนๆ)</label>
+            <label for="sandbagToggle">🎭 โหมดเล่นดีแต่แพ้</label>
             <input type="checkbox" id="sandbagToggle">
         </div>
 
-        <button id="toggleSetupBtn" style="background: #f9e2af; margin-top: 5px;">🛠️ จัดกระดานเอง (เริ่มกลางเกม)</button>
+        <button id="toggleSetupBtn" style="background: #f9e2af; margin-top: 5px;">🛠️ จัดกระดานเอง</button>
 
-        <div id="setupZone">
-            <h3>🛠️ โหมดจัดกระดาน</h3>
-            <p style="font-size: 12px; color: #cdd6f4; margin-top: 0;">ลากหมากบนกระดานให้เหมือนในเกมจริง (หรือกดล้างกระดาน)</p>
-            
-            <label>ตาของใครเป็นคนเดินต่อ?:</label>
+        <div id="setupZone" style="display: none; background: #181825; padding: 10px; border-radius: 8px; border: 2px solid #f9e2af; margin-top: 5px;">
+            <label>ตาของใคร?:</label>
             <select id="setupTurnSelect">
                 <option value="w">ขาว (White)</option>
                 <option value="b">ดำ (Black)</option>
             </select>
-            
-            <div style="display:flex; gap:10px; margin-top:10px;">
-                <button id="clearBoardBtn" style="background: #f38ba8; font-size: 14px;">🗑️ ล้างกระดาน</button>
-                <button id="saveSetupBtn" style="background: #a6e3a1; font-size: 14px;">✅ ยืนยันตำแหน่ง</button>
+            <div style="display:flex; gap:5px; margin-top:5px;">
+                <button id="clearBoardBtn" style="background: #f38ba8; font-size: 12px;">🗑️ ล้างกระดาน</button>
+                <button id="saveSetupBtn" style="background: #a6e3a1; font-size: 12px;">✅ ยืนยัน</button>
             </div>
         </div>
 
@@ -181,52 +165,72 @@
         let totalCPL = 0;
         let movesPlayed = 0;
         let currentAccuracy = 100;
-        let gameTargetAcc = 75; // ค่าเริ่มต้น
+        let gameTargetAcc = 75;
 
+        // 🔥 ฟังก์ชันสร้าง Engine แบบฝังในหน้าเว็บ (Blob URL)
         function initEngine() {
-            // 🔥 เปลี่ยน URL มาดึงไฟล์จาก CDN แทนไฟล์ในเครื่อง
-            const workerUrl = './stockfish-nnue-16-single.js';
-            try { engine = new Worker(workerUrl); } 
-            catch (e) { document.getElementById('engineStatus').textContent = "❌ สร้าง Worker ไม่ได้"; return; }
+            const workerUrl = 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js';
+            
+            try {
+                // ดึงโค้ดจาก CDN มาสร้างเป็น Blob ใน memory ก่อน
+                fetch(workerUrl)
+                    .then(res => res.text())
+                    .then(code => {
+                        // สร้าง Blob URL จากโค้ดที่ได้ (Safari ยอมให้ Worker ทำงาน)
+                        const blob = new Blob([code], {type: 'application/javascript'});
+                        const blobUrl = URL.createObjectURL(blob);
+                        
+                        engine = new Worker(blobUrl);
+                        
+                        engine.onmessage = (e) => {
+                            const msg = e.data;
+                            if (typeof msg !== 'string') return;
 
-            engine.onmessage = (e) => {
-                const msg = e.data;
-                if (typeof msg !== 'string') return;
+                            if (msg.includes('uciok')) {
+                                document.getElementById('engineStatus').textContent = "✅ พร้อมทำงาน";
+                                engineReady = true;
+                                updateEngineSettings();
+                                updateAdvice();
+                            }
+                            
+                            if (msg.startsWith('info') && msg.includes('multipv')) {
+                                const parsed = parseInfoLine(msg);
+                                if (parsed) {
+                                    if (parsed.multipv === 1) currentCandidates = [];
+                                    currentCandidates.push(parsed);
+                                }
+                            }
 
-                if (msg.includes('uciok')) {
-                    document.getElementById('engineStatus').textContent = "✅ พร้อมทำงาน";
-                    engineReady = true;
-                    updateEngineSettings();
-                    updateAdvice();
-                }
-                
-                if (msg.startsWith('info') && msg.includes('multipv')) {
-                    const parsed = parseInfoLine(msg);
-                    if (parsed) {
-                        if (parsed.multipv === 1) currentCandidates = [];
-                        currentCandidates.push(parsed);
-                    }
-                }
-
-                if (msg.startsWith('bestmove')) {
-                    isAiThinking = false;
-                    if (currentCandidates.length > 0) {
-                        const chosen = chooseMove(currentCandidates);
-                        showAdviceAndAutoPlay(chosen);
-                    }
-                }
-            };
-            engine.onerror = (err) => { document.getElementById('engineStatus').textContent = "❌ โหลด Engine ไม่สำเร็จ"; };
-            engine.postMessage('uci');
-            updateEngineSettings();
-            engine.postMessage('isready');
+                            if (msg.startsWith('bestmove')) {
+                                isAiThinking = false;
+                                if (currentCandidates.length > 0) {
+                                    const chosen = chooseMove(currentCandidates);
+                                    showAdviceAndAutoPlay(chosen);
+                                }
+                            }
+                        };
+                        engine.onerror = (err) => { 
+                            document.getElementById('engineStatus').textContent = "❌ Engine Error";
+                            console.error(err);
+                        };
+                        
+                        engine.postMessage('uci');
+                        updateEngineSettings();
+                        engine.postMessage('isready');
+                    })
+                    .catch(err => {
+                        document.getElementById('engineStatus').textContent = "❌ โหลดไฟล์ไม่สำเร็จ";
+                        console.error("Fetch error:", err);
+                    });
+            } catch (e) { 
+                document.getElementById('engineStatus').textContent = "❌ สร้าง Worker ไม่ได้"; 
+                console.error(e);
+            }
         }
 
-        // 🔥 ฟังก์ชันอัปเดต Target ACC แบบสุ่มเมื่อมีการใส่ ELO
         function generateTargetAcc() {
             let oppElo = parseInt(document.getElementById('oppEloInput').value);
             if (!isNaN(oppElo) && oppElo > 0) {
-                // สุ่มระหว่าง 68 ถึง 82
                 gameTargetAcc = Math.floor(Math.random() * (82 - 68 + 1)) + 68;
                 document.getElementById('targetAccVal').textContent = gameTargetAcc + '%';
                 document.getElementById('oppEloInput').classList.remove('required');
@@ -240,7 +244,7 @@
         }
 
         function updateEngineSettings() {
-            if (!engineReady) return;
+            if (!engineReady || !engine) return;
             const isSandbagging = document.getElementById('sandbagToggle').checked;
             const isAccCapped = document.getElementById('accCapToggle').checked;
             
@@ -266,7 +270,7 @@
                     document.getElementById('engineStatus').textContent = `🎯 โหมดคุม Accuracy`;
                 } else {
                     engine.postMessage('setoption name MultiPV value 3');
-                    document.getElementById('engineStatus').textContent = `✅ พร้อมทำงาน (ELO ${finalElo})`;
+                    document.getElementById('engineStatus').textContent = `✅ พร้อม (ELO ${finalElo})`;
                 }
             }
         }
@@ -291,9 +295,6 @@
             };
         }
 
-        // --------------------------------------------------------
-        // 🔥 สมองของ AI: ล็อค ACC 68-82% ตาม ELO คู่ต่อสู้
-        // --------------------------------------------------------
         function chooseMove(candidates) {
             const isSandbagging = document.getElementById('sandbagToggle').checked;
             const isAccCapped = document.getElementById('accCapToggle').checked;
@@ -317,25 +318,19 @@
 
             if (isAccCapped && gameTargetAcc !== null) {
                 let targetACPL = Math.log(103.1668 / (gameTargetAcc - 2.0)) / -0.04354;
-                
                 let currentACPL = movesPlayed > 0 ? (totalCPL / movesPlayed) : 0;
                 let cplDeficit = targetACPL - currentACPL;
 
-                // คำนวณ Safety Margin ตาม ELO คู่ต่อสู้
                 let oppElo = parseInt(document.getElementById('oppEloInput').value);
-                let safetyMargin = 200; // ปกติต้องชนะ +2.0
+                let safetyMargin = 200;
                 if (!isNaN(oppElo) && oppElo > 0) {
                     if (oppElo < 1000) safetyMargin = 50;  
                     else if (oppElo < 1500) safetyMargin = 100;
                     else if (oppElo > 2000) safetyMargin = 250; 
                 }
 
-                // ถ้า Accuracy ยังสูงเกินไป (CPL ยังขาด) และเราชนะอยู่
                 if (cplDeficit > 0 && bestScore > safetyMargin && sorted.length > 1) {
-                    
-                    // หาท่าเดินที่แย่ลงตามจำนวน CPL ที่ขาด
                     let requiredDrop = Math.min(cplDeficit * movesPlayed + targetACPL, 300); 
-
                     const inaccuracies = sorted.filter(m => {
                         const cplDrop = bestScore - m.score;
                         return cplDrop >= 50 && cplDrop <= requiredDrop && m.score > safetyMargin; 
@@ -350,7 +345,6 @@
                     }
                 }
 
-                // ถ้า ACC ต่ำกว่าเป้าแล้ว หรือเกมไม่ปลอดภัย ให้เล่นโหด
                 totalCPL += 0;
                 movesPlayed++;
                 updateAccuracyDisplay();
@@ -369,11 +363,9 @@
             return sorted[0];
         }
 
-        // 🔥 คำนวณและแสดงผล Accuracy
         function updateAccuracyDisplay() {
             if (movesPlayed === 0) return;
             let acpl = totalCPL / movesPlayed;
-            
             let acc = 103.1668 * Math.exp(-0.04354 * acpl) + 2.0;
             acc = Math.max(0, Math.min(100, acc));
             currentAccuracy = acc;
@@ -389,13 +381,9 @@
             barEl.style.width = acc + '%';
             
             if (gameTargetAcc) {
-                if (acc > gameTargetAcc + 2) {
-                    barEl.style.background = '#f38ba8'; // สีแดง (ต้องทำพลาดเพิ่ม)
-                } else if (acc < gameTargetAcc - 2) {
-                    barEl.style.background = '#f9e2af'; // สีเหลือง (เริ่มแย่เกินไป)
-                } else {
-                    barEl.style.background = '#a6e3a1'; // สีเขียว (อยู่ในเป้า)
-                }
+                if (acc > gameTargetAcc + 2) barEl.style.background = '#f38ba8';
+                else if (acc < gameTargetAcc - 2) barEl.style.background = '#f9e2af';
+                else barEl.style.background = '#a6e3a1';
             }
         }
 
@@ -407,9 +395,8 @@
             if (isPausedForUndo) { document.getElementById('adviceText').innerHTML = "⏸️ <b>หยุดชั่วคราว</b><br><small>ลากหมากจัดกระดาน แล้วกด 'เล่นต่อ'</small>"; return; }
             if (game.turn() !== playerColor) { document.getElementById('adviceText').innerHTML = "⏳ <b>ตาคู่ต่อสู้...</b><br><small>ลากหมากคู่ต่อสู้เพื่อตอบโต้</small>"; return; }
 
-            // 🔥 บังคับให้ใส่ ELO ก่อนเริ่ม
             if (gameTargetAcc === null) {
-                document.getElementById('adviceText').innerHTML = "⚠️ <b style='color:#f38ba8;'>กรุณากรอก ELO คู่ต่อสู้ก่อนครับ</b><br><small>เพื่อให้ระบบคำนวณ ACC ได้อย่างแม่นยำ</small>";
+                document.getElementById('adviceText').innerHTML = "⚠️ <b style='color:#f38ba8;'>กรุณากรอก ELO คู่ต่อสู้ก่อนครับ</b>";
                 return;
             }
 
@@ -436,11 +423,11 @@
             }
 
             let statusText = isIntentionalBlunder 
-                ? `<small style="color:#f38ba8; font-weight:bold;">🎯 Accuracy Control: จงใจเดินพลาดเพื่อลด ACC</small>` 
+                ? `<small style="color:#f38ba8; font-weight:bold;">🎯 Accuracy Control: จงใจเดินพลาด</small>` 
                 : `<small style="color:#f9e2af;">🤖 กำลังเดินให้...</small>`;
 
             adviceBox.innerHTML = `
-                <strong>AI เดิน:</strong> <span style="color:#a6e3a1; font-size:24px;">${move.from} ➔ ${move.to}</span><br><br>
+                <strong>AI เดิน:</strong> <span style="color:#a6e3a1; font-size:20px;">${move.from} ➔ ${move.to}</span><br>
                 <strong>สถานะ:</strong> ${evalText} (${evalPawns > 0 ? '+' : ''}${evalPawns.toFixed(2)})<br>
                 ${statusText}
             `;
@@ -556,7 +543,6 @@
                 pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
             });
 
-            // 🔥 เมื่อเปลี่ยน ELO คู่ต่อสู้ ให้สุ่ม Target ACC ใหม่
             $('#oppEloInput').on('input', function() {
                 generateTargetAcc();
             });
@@ -574,12 +560,12 @@
             $('#toggleSetupBtn').on('click', function() {
                 isSetupMode = !isSetupMode;
                 if (isSetupMode) {
-                    $(this).text('❌ ยกเลิกจัดกระดาน').css('background', '#f38ba8');
+                    $(this).text('❌ ยกเลิก').css('background', '#f38ba8');
                     $('#setupZone').slideDown();
-                    $('#adviceText').innerHTML = "🛠️ <b>โหมดจัดกระดาน</b><br><small>ลากหมากบนกระดานให้ตรงกับเกมจริง แล้วกด 'ยืนยันตำแหน่ง'</small>";
+                    $('#adviceText').innerHTML = "🛠️ <b>โหมดจัดกระดาน</b><br><small>ลากหมากให้ตรงกับเกมจริง แล้วกด 'ยืนยัน'</small>";
                     removeArrows();
                 } else {
-                    $(this).text('🛠️ จัดกระดานเอง (เริ่มกลางเกม)').css('background', '#f9e2af');
+                    $(this).text('🛠️ จัดกระดานเอง').css('background', '#f9e2af');
                     $('#setupZone').slideUp();
                     board.position(game.fen());
                     updateAdvice();
@@ -592,4 +578,81 @@
                 const newFen = getFenFromBoard();
                 if (game.load(newFen)) {
                     isSetupMode = false; isPausedForUndo = false; 
-                    $('#
+                    $('#resumeBtn').hide();
+                    $('#toggleSetupBtn').text('🛠️ จัดกระดานเอง').css('background', '#f9e2af');
+                    $('#setupZone').slideUp();
+                    board.position(game.fen());
+                    updateAdvice();
+                } else { alert("ตำแหน่งกระดานไม่ถูกต้อง กรุณาจัดใหม่ครับ"); }
+            });
+
+            $('#syncBtn').on('click', () => {
+                if(isSetupMode) return;
+                board.position(game.fen());
+                removeArrows(); updateAdvice();
+                const btn = $('#syncBtn');
+                btn.text('✅ คืนค่าแล้ว').css('background', '#a6e3a1');
+                setTimeout(() => btn.text('🔄 คืนค่า').css('background', '#74c7ec'), 1500);
+            });
+
+            $('#undoBtn').on('click', () => {
+                if (isSetupMode || game.history().length === 0) return;
+                game.undo(); 
+                isPausedForUndo = true; 
+                board.position(game.fen());
+                $('#resumeBtn').show();
+                updateAdvice();
+            });
+
+            $('#resumeBtn').on('click', () => {
+                isPausedForUndo = false; $('#resumeBtn').hide(); updateAdvice();
+            });
+            
+            $('#resetBtn').on('click', () => {
+                isSetupMode = false; isPausedForUndo = false; 
+                totalCPL = 0; movesPlayed = 0; currentAccuracy = 100;
+                $('#currentAccDisplay').text('100.0%');
+                $('#currentCplDisplay').text('0');
+                $('#accBar').css({width: '100%', background: '#a6e3a1'});
+                $('#toggleSetupBtn').text('🛠️ จัดกระดานเอง').css('background', '#f9e2af');
+                $('#setupZone').slideUp();
+                $('#resumeBtn').hide();
+                game.reset(); board.start(); updateAdvice();
+            });
+
+            $('#colorSelect').on('change', function() {
+                isSetupMode = false; isPausedForUndo = false;
+                $('#toggleSetupBtn').text('🛠️ จัดกระดานเอง').css('background', '#f9e2af');
+                $('#setupZone').slideUp();
+                $('#resumeBtn').hide();
+                playerColor = this.value;
+                board.orientation(playerColor === 'w' ? 'white' : 'black');
+                totalCPL = 0; movesPlayed = 0; currentAccuracy = 100;
+                $('#currentAccDisplay').text('100.0%');
+                $('#currentCplDisplay').text('0');
+                $('#accBar').css({width: '100%', background: '#a6e3a1'});
+                game.reset(); board.position(game.fen()); updateAdvice();
+            });
+
+            $('#sandbagToggle').on('change', function() {
+                updateEngineSettings();
+                if (this.checked) {
+                    document.getElementById('adviceText').innerHTML = "🎭 <b>เปิดโหมดเล่นดีแต่แพ้</b><br><small>AI จะเล่นสู้ แต่แอบเปิดช่องให้คู่ต่อสู้ทีละนิด</small>";
+                } else { updateAdvice(); }
+            });
+
+            $('#eloSlider').on('input', function() {
+                $('#eloVal').text(this.value);
+                if(!document.getElementById('sandbagToggle').checked) updateEngineSettings();
+            });
+            
+            $('#blunderSlider').on('input', function() {
+                $('#blunderVal').text(this.value + '%');
+            });
+
+            generateTargetAcc();
+            initEngine();
+        });
+    </script>
+</body>
+</html>
