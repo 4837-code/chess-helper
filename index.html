@@ -185,7 +185,7 @@
 
         function initEngine() {
             // 🔥 เปลี่ยน URL มาดึงไฟล์จาก CDN แทนไฟล์ในเครื่อง
-            const workerUrl = 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js';
+            const workerUrl = './stockfish-nnue-16-single.js';
             try { engine = new Worker(workerUrl); } 
             catch (e) { document.getElementById('engineStatus').textContent = "❌ สร้าง Worker ไม่ได้"; return; }
 
